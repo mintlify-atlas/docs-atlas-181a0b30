@@ -1,0 +1,39 @@
+---
+title: "Keyboard Shortcuts"
+description: "Keyboard shortcuts for faster navigation and file management in Telegram Drive"
+---
+
+Telegram Drive supports keyboard shortcuts for common file management actions. Shortcuts are handled by the `useKeyboardShortcuts` hook and are active whenever the app window is focused and no text input is focused.
+
+<Note>
+  Shortcuts are suppressed when a text field or search input is focused — except for `Escape`, which always blurs the active input and clears the current selection.
+</Note>
+
+## File actions
+
+| Shortcut | Action | Context |
+|----------|--------|---------|
+| `Cmd/Ctrl` + `A` | Select all files in the current folder | File grid |
+| `Delete` or `Backspace` | Delete all currently selected files | File grid, one or more files selected |
+| `Enter` | Open or preview the selected file | File grid, single file selected |
+| `Escape` | Clear the current selection | File grid; also blurs any focused input |
+
+## Navigation & search
+
+| Shortcut | Action | Context |
+|----------|--------|---------|
+| `Cmd/Ctrl` + `F` | Focus the search bar | File grid |
+| `Escape` | Blur the search bar and clear selection | Search input focused |
+
+## Modifier keys by platform
+
+On **macOS**, the modifier key is `Cmd` (⌘). On **Windows and Linux**, use `Ctrl`. The app detects both `e.metaKey` and `e.ctrlKey`, so the same shortcuts work across all platforms without any configuration.
+
+<CardGroup cols={2}>
+  <Card title="File management" icon="folder-open" href="/features/file-management">
+    Learn about selection, bulk actions, and context menus
+  </Card>
+  <Card title="App settings" icon="sliders" href="/configuration/app-settings">
+    Configure appearance and behavior
+  </Card>
+</CardGroup>

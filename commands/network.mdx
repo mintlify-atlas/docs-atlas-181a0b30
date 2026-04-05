@@ -1,0 +1,107 @@
+---
+title: "Network commands"
+description: "Tauri commands for checking network availability, reading bandwidth stats, and logging messages from the frontend."
+---
+
+These commands provide lightweight network diagnostics and utilities: a direct TCP connectivity check to Telegram's servers, a bandwidth usage counter, and a frontend logging bridge.
+
+---
+
+## cmd_is_network_available
+
+Checks whether Telegram's servers are reachable by attempting a TCP connection to Telegram DC2 (`149.154.167.50:443`) with a 2-second timeout. This is intentionally lightweight and does not use the `grammers` client, avoiding potential reconnection side-effects.
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` if the TCP connection to Telegram DC2 succeeded within 2 seconds. `false` if the connection timed out or was refused.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const online = await invoke<boolean>('cmd_is_network_available');
+
+if (!online) {
+  console.warn('No network connection to Telegram.');
+}
+```
+
+<Note>
+A `true` result means DC2 is reachable, not that the user is authenticated. Use `cmd_check_connection` to verify that the authenticated Telegram session is alive.
+</Note>
+
+---
+
+## cmd_get_bandwidth
+
+Returns today's cumulative upload and download byte counts. Stats reset automatically at midnight and are persisted to `<app_data_dir>/bandwidth.json`. The daily limit is 250 GB total (upload + download combined).
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="date" type="string">
+  The current date in `YYYY-MM-DD` format.
+</ResponseField>
+
+<ResponseField name="up_bytes" type="number">
+  Total bytes uploaded today.
+</ResponseField>
+
+<ResponseField name="down_bytes" type="number">
+  Total bytes downloaded today.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+interface BandwidthStats {
+  date: string;
+  up_bytes: number;
+  down_bytes: number;
+}
+
+const stats = await invoke<BandwidthStats>('cmd_get_bandwidth');
+
+console.log(`Date: ${stats.date}`);
+console.log(`Uploaded: ${(stats.up_bytes / 1e9).toFixed(2)} GB`);
+console.log(`Downloaded: ${(stats.down_bytes / 1e9).toFixed(2)} GB`);
+```
+
+---
+
+## cmd_log
+
+Writes a message from the frontend into the backend's log output (at `INFO` level), prefixed with `[FRONTEND]`. Useful for capturing frontend events in the same log stream as backend activity during development and debugging.
+
+**Parameters**
+
+<ParamField path="message" type="string" required>
+  The log message to write. Appears in the Tauri console as `[FRONTEND] <message>`.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="null">
+  Returns `null` (unit type). This command has no return value.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+await invoke('cmd_log', { message: 'User opened the settings panel' });
+// Backend log: INFO [FRONTEND] User opened the settings panel
+```

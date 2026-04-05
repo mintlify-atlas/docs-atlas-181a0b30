@@ -1,80 +1,181 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get Telegram Drive installed and connected in minutes"
 ---
 
-## Get started in three steps
+## Prerequisites
 
-Get your documentation site running locally and make your first customization.
+Before you begin, make sure you have:
 
-### Step 1: Set up your local environment
+- A **Telegram account** with a verified phone number
+- Your **API ID** and **API Hash** from [my.telegram.org](https://my.telegram.org) — see [Getting Telegram API Credentials](/getting-telegram-api-credentials) if you haven't done this yet
+- **Node.js v18+** and **Rust (stable)** if you plan to build from source
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Tip>
+  If you just want to use the app, download a pre-built binary and skip the build toolchain requirements entirely.
+</Tip>
 
-### Step 2: Deploy your changes
+## Download Telegram Drive
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+Download the latest pre-built binary for your platform from [GitHub Releases](https://github.com/caamer20/Telegram-Drive/releases). Binaries are available for:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- **macOS** — Universal (Intel + Apple Silicon) `.dmg`
+- **Windows** — `.msi` installer
+- **Linux** — `.AppImage` and `.deb`
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Every release is built directly from the open-source repository. No third-party distribution is involved.
 </Note>
+
+## Installation
+
+<Tabs>
+  <Tab title="macOS">
+    <Steps>
+      <Step title="Download the .dmg">
+        From the [releases page](https://github.com/caamer20/Telegram-Drive/releases), download the latest `Telegram.Drive_x.x.x_universal.dmg` file.
+      </Step>
+      <Step title="Open the installer">
+        Double-click the `.dmg` to mount it, then drag **Telegram Drive** into your **Applications** folder.
+      </Step>
+      <Step title="Allow the app to run">
+        On first launch, macOS may block the app because it is from an unidentified developer. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+      </Step>
+      <Step title="Launch Telegram Drive">
+        Open **Telegram Drive** from your Applications folder or Spotlight.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Download the .msi">
+        From the [releases page](https://github.com/caamer20/Telegram-Drive/releases), download the latest `Telegram.Drive_x.x.x_x64_en-US.msi` file.
+      </Step>
+      <Step title="Run the installer">
+        Double-click the `.msi` and follow the installation wizard. Windows SmartScreen may show a warning — click **More info → Run anyway** to proceed.
+      </Step>
+      <Step title="Launch Telegram Drive">
+        Open **Telegram Drive** from the Start menu or the desktop shortcut created by the installer.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Linux">
+    <Steps>
+      <Step title="Download the package">
+        From the [releases page](https://github.com/caamer20/Telegram-Drive/releases), download the `.AppImage` (works on most distributions) or `.deb` (Debian/Ubuntu).
+      </Step>
+      <Step title="Make the AppImage executable (AppImage only)">
+        ```bash
+        chmod +x Telegram.Drive_x.x.x_amd64.AppImage
+        ```
+      </Step>
+      <Step title="Run the app">
+        For AppImage:
+        ```bash
+        ./Telegram.Drive_x.x.x_amd64.AppImage
+        ```
+        For `.deb`:
+        ```bash
+        sudo dpkg -i telegram-drive_x.x.x_amd64.deb
+        ```
+        Then launch **Telegram Drive** from your application menu.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Build from source
+
+If you prefer to build the app yourself, follow these steps:
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/caamer20/Telegram-Drive.git
+    cd Telegram-Drive
+    ```
+  </Step>
+  <Step title="Install frontend dependencies">
+    ```bash
+    cd app
+    npm install
+    ```
+  </Step>
+  <Step title="Run in development mode">
+    ```bash
+    npm run tauri dev
+    ```
+  </Step>
+  <Step title="Build a production binary">
+    ```bash
+    npm run tauri build
+    ```
+    The compiled binary will be in `app/src-tauri/target/release/bundle/`.
+  </Step>
+</Steps>
+
+## Authenticate with Telegram
+
+When you first open Telegram Drive, the authentication wizard guides you through a four-step flow.
+
+<Steps>
+  <Step title="Enter your API credentials">
+    Enter your **API ID** (an integer, e.g. `12345678`) and **API Hash** (a hex string, e.g. `abcdef1234567890abcdef1234567890`) in the setup screen. These are saved locally using Tauri's secure store so you won't need to re-enter them after restarting.
+
+    <Warning>
+      Do not include spaces in the API ID or API Hash fields. The app validates for this and will show an error if spaces are detected.
+    </Warning>
+
+    Don't have credentials yet? Click **"How do I get my API credentials?"** in the app, or follow the [Getting Telegram API Credentials](/getting-telegram-api-credentials) guide.
+  </Step>
+  <Step title="Enter your phone number">
+    Enter the phone number associated with your Telegram account in international format, for example `+1 234 567 8900`. Click **Continue** — Telegram sends a verification code to your Telegram app (or via SMS if you have no active Telegram sessions).
+  </Step>
+  <Step title="Enter the verification code">
+    Open your Telegram app and copy the 5-digit code from the login notification. Enter it in the **Telegram Code** field and click **Sign In**.
+
+    <Note>
+      If Telegram sends too many requests, the app shows a countdown timer. Do not restart the app while the timer is running — this resets the countdown.
+    </Note>
+  </Step>
+  <Step title="Enter your 2FA password (if enabled)">
+    If your account has Two-Factor Authentication enabled, a **Cloud Password** screen appears automatically after the code step. Enter your Telegram cloud password and click **Unlock**.
+
+    <Tip>
+      If you don't use 2FA, this step is skipped and you are signed in immediately after entering the verification code.
+    </Tip>
+  </Step>
+</Steps>
+
+After successful authentication, your session is stored locally. The next time you open Telegram Drive, it reconnects automatically using the saved API ID without requiring you to sign in again.
+
+## First steps after login
+
+Once you're connected, here are a few things to try:
+
+<Steps>
+  <Step title="Browse your Saved Messages">
+    The main view opens on your **Saved Messages** — this is the root of your Telegram Drive storage. Any files you've previously sent to Saved Messages in Telegram appear here.
+  </Step>
+  <Step title="Create a folder">
+    Click the **New Folder** button and enter a name. Telegram Drive creates a private Telegram Channel behind the scenes to act as the folder. The folder appears in the sidebar immediately.
+  </Step>
+  <Step title="Upload a file">
+    Select a folder, then drag and drop a file onto the file grid, or click the **Upload** button to open the file picker. Upload progress is shown in real time.
+  </Step>
+</Steps>
+
+<CardGroup cols={2}>
+  <Card title="File management" icon="folder-open" href="/features/file-management">
+    Learn how to upload, download, preview, and organize your files
+  </Card>
+  <Card title="Media streaming" icon="play" href="/features/media-streaming">
+    Stream video and audio files directly without downloading
+  </Card>
+  <Card title="Folder management" icon="folder" href="/features/folders">
+    Create and manage folders backed by private Telegram Channels
+  </Card>
+  <Card title="Keyboard shortcuts" icon="keyboard" href="/configuration/keyboard-shortcuts">
+    Speed up your workflow with keyboard shortcuts
+  </Card>
+</CardGroup>

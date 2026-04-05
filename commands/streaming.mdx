@@ -1,0 +1,109 @@
+---
+title: "Streaming commands"
+description: "Tauri command for retrieving the local HTTP streaming server token, plus a reference for the streaming server URL and authentication."
+---
+
+Telegram Drive includes a local HTTP streaming server that runs on port **14200**. It proxies media directly from Telegram to any HTTP client — allowing the browser's native `<video>` and `<audio>` elements to stream files without downloading them first. The server starts automatically when the app launches and runs for the lifetime of the process.
+
+## Local streaming server reference
+
+| Property | Value |
+|---|---|
+| Base URL | `http://127.0.0.1:14200` |
+| Endpoint | `GET /stream/{folder_id}/{message_id}` |
+| Auth | `?token=<stream_token>` query parameter |
+| Port | `14200` |
+
+### URL pattern
+
+```
+http://127.0.0.1:14200/stream/{folder_id}/{message_id}?token={stream_token}
+```
+
+**Path parameters**
+
+| Parameter | Description |
+|---|---|
+| `folder_id` | The Telegram Channel ID of the folder, or `null` / `me` / `home` for Saved Messages. |
+| `message_id` | The Telegram message ID of the file (same as `FileMetadata.id`). |
+
+**Query parameters**
+
+| Parameter | Description |
+|---|---|
+| `token` | The session token obtained from `cmd_get_stream_token`. Required. Requests without a valid token receive HTTP 403. |
+
+### Response
+
+The server streams the file contents as chunked HTTP with:
+
+- `Content-Type` set to the file's MIME type.
+- `Content-Length` set to the file size in bytes.
+- `Cache-Control: private, max-age=120`.
+
+### Example stream URL
+
+```
+http://127.0.0.1:14200/stream/1234567890/42?token=a3f9c2d1e8b74a6f...
+```
+
+For files in Saved Messages:
+
+```
+http://127.0.0.1:14200/stream/null/42?token=a3f9c2d1e8b74a6f...
+```
+
+<Note>
+The token is regenerated as a random 32-character hex string each time the app starts. Always call `cmd_get_stream_token` to get the current session token rather than caching it across app restarts.
+</Note>
+
+---
+
+## cmd_get_stream_token
+
+Returns the current session's streaming server token. Pass this token in the `?token=` query parameter of every request to the local streaming server.
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="result" type="string">
+  A 32-character hex string, e.g. `"a3f9c2d1e8b74a6f9e0d5b3c2f1a8e7d"`. This token is unique to the current app session.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const token = await invoke<string>('cmd_get_stream_token');
+
+// Build a stream URL for a video file
+const folderId = 1234567890;
+const messageId = 42;
+const streamUrl = `http://127.0.0.1:14200/stream/${folderId}/${messageId}?token=${token}`;
+
+// Use in a <video> element
+// <video src={streamUrl} controls />
+```
+
+**Full streaming workflow example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+async function getStreamUrl(folderId: number | null, messageId: number): Promise<string> {
+  const token = await invoke<string>('cmd_get_stream_token');
+  const folderSegment = folderId ?? 'null';
+  return `http://127.0.0.1:14200/stream/${folderSegment}/${messageId}?token=${token}`;
+}
+
+const url = await getStreamUrl(1234567890, 42);
+// Pass to a <video> or <audio> src attribute
+```
+
+<Warning>
+The streaming server is bound to `127.0.0.1` only and is not accessible from other machines on the network. CORS is configured to allow requests from `tauri://localhost`, `http://localhost:1420`, and `https://tauri.localhost`.
+</Warning>

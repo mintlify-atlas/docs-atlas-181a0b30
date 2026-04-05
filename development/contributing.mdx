@@ -1,0 +1,112 @@
+---
+title: "Contributing"
+description: "How to contribute to Telegram Drive development"
+---
+
+Telegram Drive is free and open-source software licensed under the **MIT License**. Contributions of all kinds are welcome — bug reports, feature requests, documentation improvements, and code changes.
+
+The source code is at [github.com/caamer20/Telegram-Drive](https://github.com/caamer20/Telegram-Drive).
+
+<Note>
+  A VPN-optimized fork is maintained separately at [github.com/caamer20/Telegram-Drive-ForVPNs](https://github.com/caamer20/Telegram-Drive-ForVPNs). If your change is specific to VPN usage, consider targeting that repository instead.
+</Note>
+
+## Reporting bugs
+
+Open an issue on [GitHub Issues](https://github.com/caamer20/Telegram-Drive/issues). Include:
+
+- Your operating system and version
+- The Telegram Drive version (visible in the title bar or about screen)
+- Steps to reproduce the problem
+- What you expected to happen and what actually happened
+- Any error messages or logs from the developer console
+
+## Requesting features
+
+Open an issue on [GitHub Issues](https://github.com/caamer20/Telegram-Drive/issues) and describe:
+
+- The problem you're trying to solve
+- How you'd expect the feature to work
+- Any alternatives you've considered
+
+## Submitting a pull request
+
+<Steps>
+  <Step title="Fork the repository">
+    Click **Fork** on [github.com/caamer20/Telegram-Drive](https://github.com/caamer20/Telegram-Drive) to create your own copy, then clone it locally:
+
+    ```bash
+    git clone https://github.com/YOUR_USERNAME/Telegram-Drive.git
+    cd Telegram-Drive
+    ```
+  </Step>
+  <Step title="Create a feature branch">
+    Create a branch with a short, descriptive name:
+
+    ```bash
+    git checkout -b fix/grid-overlap
+    # or
+    git checkout -b feat/batch-delete
+    ```
+  </Step>
+  <Step title="Make your changes">
+    Edit the code. See the [Code style](#code-style) section below for conventions to follow before you commit.
+  </Step>
+  <Step title="Test in development mode">
+    Run the app locally to verify your changes work end-to-end:
+
+    ```bash
+    cd app
+    npm install
+    npm run tauri dev
+    ```
+
+    There is no automated test suite — manual verification in `tauri dev` is the expected workflow.
+  </Step>
+  <Step title="Submit a pull request">
+    Push your branch and open a pull request against `main`:
+
+    ```bash
+    git push origin fix/grid-overlap
+    ```
+
+    In the PR description, explain what changed and why. Link to any related issues.
+  </Step>
+</Steps>
+
+## Code style
+
+### TypeScript
+
+- Use **strict types** throughout. Do not use `as any` casts — the 1.0.4 cleanup pass removed all of them from the codebase.
+- Remove all `console.log` and `console.error` calls before submitting. The only intentional `console` call in the codebase is in `ErrorBoundary`, which is there by design.
+- Follow the existing component structure: context providers live in `src/context/` or `src/contexts/`, hooks in `src/hooks/`, components in `src/components/`.
+
+### Rust
+
+- Run Clippy and fix all warnings before submitting:
+
+  ```bash
+  cargo clippy
+  ```
+
+  The 1.0.4 release fixed 7 Clippy warnings, including `collapsible_match` patterns that required manual refactoring. New code should not introduce similar issues.
+
+- Format your code with `rustfmt`:
+
+  ```bash
+  cargo fmt
+  ```
+
+- Keep command handlers in their appropriate module under `src/commands/` (`auth`, `fs`, `preview`, `network`, `streaming`, `utils`). Do not add new commands directly to `lib.rs`.
+
+### General
+
+- Keep commits focused. One logical change per commit makes review easier.
+- Sentence-case commit messages: `Fix grid overlap at narrow window widths`, not `fix grid overlap`.
+
+## Support the project
+
+If Telegram Drive has been useful to you, you can support the developer via PayPal:
+
+[paypal.me/Caamer20](https://www.paypal.me/Caamer20)

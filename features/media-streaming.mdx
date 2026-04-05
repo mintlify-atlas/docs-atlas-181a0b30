@@ -1,0 +1,74 @@
+---
+title: "Media Streaming"
+description: "Stream video and audio files directly without downloading them first"
+---
+
+Telegram Drive includes a built-in local HTTP server that streams media files directly from Telegram to the player in your app. You can watch a video or listen to audio without saving the full file to your device first.
+
+## How streaming works
+
+When Telegram Drive starts, it launches a local HTTP server bound to `127.0.0.1:14200` using [Actix Web](https://actix.rs). The server exposes a single streaming endpoint:
+
+```
+GET http://127.0.0.1:14200/stream/{folder_id}/{message_id}?token={session_token}
+```
+
+The server streams file data directly from Telegram in chunks and pipes it to your media player. It sets the correct `Content-Type` and `Content-Length` headers so the player can seek and display progress correctly.
+
+### Session token security
+
+Every streaming request requires a `token` query parameter. This token is generated once per session when the app starts and is fetched by the frontend via the `cmd_get_stream_token` Tauri command. Any request with a missing or incorrect token receives a `403 Forbidden` response. This prevents other applications or web pages on your machine from accessing your files through the streaming server.
+
+## Supported media types
+
+The media player opens automatically for the following file extensions:
+
+| Type | Extensions |
+|------|-----------|
+| Video | `.mp4`, `.webm`, `.ogg`, `.mov`, `.mkv`, `.avi` |
+| Audio | `.mp3`, `.wav`, `.aac`, `.flac`, `.m4a`, `.opus` |
+
+<Note>
+Streaming is only available for these supported formats. Other file types open in the standard preview modal instead. If your video or audio format is not in the list above, download the file and play it with a local media player.
+</Note>
+
+## Playing a media file
+
+<Steps>
+  <Step title="Open the file">
+    Click (or double-click, depending on your selection state) a supported video or audio file in the file grid or list. You can also right-click and choose **Play** from the context menu.
+  </Step>
+  <Step title="Wait for the stream to prepare">
+    The media player opens immediately and shows a "Preparing stream..." spinner while the session token is fetched. This typically takes under a second.
+  </Step>
+  <Step title="Play and control playback">
+    Once the stream URL is ready, playback starts automatically. Use the browser-native media controls to play, pause, seek, adjust volume, or go fullscreen.
+  </Step>
+</Steps>
+
+## Media player controls
+
+The media player opens as a full-screen overlay. Controls available:
+
+- **Previous / Next** — Arrow buttons on the left and right sides of the player, or use `ArrowLeft`/`J` and `ArrowRight`/`L` on your keyboard to navigate between media files in the current folder.
+- **Close** — Click the X button in the top-right corner, press `Escape`, or click outside the player.
+- **Playback controls** — The native `<video>` or `<audio>` element provides play/pause, seek bar, volume, and fullscreen (for video).
+
+For audio files, the player shows a pulsing disc icon above the audio controls to indicate playback.
+
+## Streaming large files
+
+<Tip>
+Streaming is ideal for large video files. You can start watching immediately without waiting for the full file to download. Because the server streams data in chunks directly from Telegram, seek operations may take a moment to buffer depending on your internet speed.
+
+If you need offline access or plan to watch a file repeatedly, use **Download** instead to save a local copy.
+</Tip>
+
+<CardGroup cols={2}>
+  <Card title="File management" icon="folder-open" href="/features/file-management">
+    Preview images and other file types
+  </Card>
+  <Card title="Uploading & Downloading" icon="arrow-up-from-bracket" href="/features/upload-download">
+    Download files for offline playback
+  </Card>
+</CardGroup>

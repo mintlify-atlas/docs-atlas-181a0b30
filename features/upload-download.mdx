@@ -1,0 +1,98 @@
+---
+title: "Uploading & Downloading Files"
+description: "Upload files to Telegram Drive and download them back to your device"
+---
+
+Telegram Drive supports drag-and-drop and button-based uploads, plus per-file download with a real-time progress queue for both directions.
+
+## Uploading files
+
+### Drag and drop
+
+Drag one or more files from your operating system's file manager and drop them anywhere on the Telegram Drive window. A full-screen drag overlay appears when a drag is detected, confirming where your files will land.
+
+<Tip>
+You can drop files directly onto a folder card in the grid to upload into that folder without switching to it first. Drop onto the sidebar folder items to do the same from any view.
+</Tip>
+
+### Upload button
+
+<Steps>
+  <Step title="Click Upload File">
+    In grid view, click the dashed **Upload File** card at the end of the file grid. In list view, click the **Upload File...** row at the bottom of the list. You can also use the upload button in the top bar.
+  </Step>
+  <Step title="Select files">
+    A system file picker opens. Select one or more files and confirm. Multiple files are supported in a single selection.
+  </Step>
+  <Step title="Monitor progress">
+    Each file is added to the upload queue. The queue panel appears in the bottom-right corner of the window and shows real-time progress for each file.
+  </Step>
+</Steps>
+
+## Upload queue
+
+The upload queue processes one file at a time in order. For each file you can see:
+
+- **Status indicator** — yellow (pending), blue pulsing (uploading), green (done), red (error), grey (cancelled)
+- **Progress percentage** — shown in real time during upload (0–100%)
+- **Progress bar** — a blue bar that fills as the upload progresses
+
+Progress updates are emitted by the Rust backend as `upload-progress` events via the Tauri event system and are applied in the React frontend immediately.
+
+<Note>
+Upload progress events are emitted from the Rust backend using `app_handle.emit("upload-progress", ...)`. The frontend listens with Tauri's `listen` API, so progress updates appear in real time without polling.
+</Note>
+
+If the app is closed and restarted while uploads are pending, Telegram Drive restores the pending queue from local storage and resumes automatically.
+
+To cancel all in-progress and pending uploads, click **Cancel All** in the queue panel header. To remove completed entries, click **Clear Finished**.
+
+## File size limits
+
+Telegram imposes a **2 GB per file** limit. Files larger than 2 GB cannot be uploaded. This is a Telegram platform restriction and applies to all clients.
+
+## Downloading files
+
+### Download a single file
+
+Right-click any file and choose **Download** from the context menu, or hover over a card in grid view and click the download icon that appears.
+
+A system save dialog opens so you can choose the destination path and filename. The download starts immediately and appears in the download queue.
+
+### Bulk download
+
+Select multiple files by clicking them (use `Shift`-click or `Ctrl`/`Cmd`-click for multi-select), then click **Download Selected** in the top bar. A directory picker opens — choose a folder and all selected files are saved there with their original filenames.
+
+You can also download all files in the current folder at once by clicking the **Download All Files** (hard drive icon) button in the top bar.
+
+## Download queue
+
+The download queue panel appears in the bottom-right corner alongside (or replacing) the upload queue. It shows:
+
+- **Status indicator** — yellow (pending), spinning ring (downloading), green check (success), red X (error), grey X (cancelled)
+- **Progress percentage** — updated per chunk as the file downloads
+- **Progress bar** — fills as the download progresses
+- **Error message** — displayed inline if the download fails
+
+Download progress is emitted by the Rust backend as `download-progress` events and streamed chunk-by-chunk, so the percentage updates continuously rather than jumping from 0 to 100.
+
+To cancel all active and pending downloads, click **Cancel All**. To remove completed entries, click **Clear Finished**.
+
+## Moving files between folders
+
+Moving a file uses a forward-then-delete pattern under the hood: Telegram Drive forwards the selected messages to the target folder using the Telegram API, then deletes the originals from the source folder. This preserves file integrity and requires no re-upload.
+
+<CardGroup cols={2}>
+  <Card title="Folder management" icon="folder" href="/features/folders">
+    Create folders to organize your uploads
+  </Card>
+  <Card title="File management" icon="folder-open" href="/features/file-management">
+    Browse, preview, and manage your files
+  </Card>
+  <Card title="Media streaming" icon="play" href="/features/media-streaming">
+    Stream video and audio without downloading
+  </Card>
+  <Card title="Searching files" icon="magnifying-glass" href="/features/search">
+    Find uploaded files across all folders
+  </Card>
+</CardGroup>

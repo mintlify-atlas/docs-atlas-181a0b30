@@ -1,0 +1,80 @@
+---
+title: "File Management"
+description: "Browse, preview, and organize your files in Telegram Drive"
+---
+
+Telegram Drive presents your files in an interactive explorer with two view modes, thumbnail previews, context menus, and bulk selection. Every file is stored as a Telegram message with a media attachment — browsing your files is browsing your Telegram messages.
+
+## Grid view and list view
+
+The file explorer supports two layout modes. Click the grid icon in the top-right toolbar to toggle between them.
+
+**Grid view** displays files as cards arranged in a responsive grid. The number of columns adjusts automatically based on your window width — from 2 columns on narrow windows to 6 on wide displays. Each card shows a thumbnail (for images) or a file-type icon, the file name, and its size.
+
+**List view** displays files in a compact table with columns for name, size, and date. This is useful when you have many files and want to scan names or sizes quickly.
+
+Both views support the same sorting, selection, and context menu actions.
+
+<Note>
+Both views use virtual scrolling via `@tanstack/react-virtual`. Only the rows currently visible in the viewport are rendered, so Telegram Drive handles folders with 1,000+ files without any performance degradation.
+</Note>
+
+## Sorting files
+
+In either view, click the **Name**, **Size**, or **Date** column headers to sort. Click the same header again to reverse the sort direction. An arrow icon indicates the active sort field and direction.
+
+## Thumbnail previews for images
+
+When you open a folder, Telegram Drive lazily loads thumbnails for image files (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`). Thumbnails are fetched via the `cmd_get_thumbnail` Tauri command and cached locally in your app data directory under `thumbnails/`. A spinner appears on the card while the thumbnail loads. If the thumbnail cannot be fetched, a file-type icon is shown instead.
+
+## Right-click context menu
+
+Right-clicking any file opens a context menu with the following options:
+
+| Action | Description |
+|--------|-------------|
+| **Preview** / **Play** | Open the file in the preview modal (images, video) or media player (audio/video). |
+| **Download** | Save the file to your device. |
+| **Rename** | Currently disabled — coming in a future release. |
+| **Delete** | Permanently delete the file from Telegram. |
+
+For folders, the context menu shows **Open** instead of Preview/Play.
+
+## Previewing files
+
+Click the eye icon on a card (grid view) or right-click and choose **Preview** to open the preview modal. The modal supports:
+
+- **Images** — `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.heic`, `.heif`
+- **Video** — `.mp4`, `.webm`, `.ogg`, `.mov` (inline `<video>` element)
+- **Other file types** — a fallback panel showing the file name and extension
+
+The preview modal caches up to 8 previews in memory with a 5-minute TTL and prefetches the next and previous files in the current sort order so navigation feels instant. Use the **arrow buttons** or press `ArrowLeft`/`J` and `ArrowRight`/`L` on your keyboard to move between files. Press `Escape` to close.
+
+## Selecting and bulk-managing files
+
+Click a file to select it. Hold `Shift` or `Ctrl`/`Cmd` to select multiple files. When one or more files are selected, a toolbar appears in the top bar with these bulk actions:
+
+- **Move to...** — move all selected files to another folder
+- **Download Selected** — download all selected files to a directory you choose
+- **Delete** — permanently delete all selected files
+
+Click an empty area of the file grid to deselect all.
+
+## How files are stored
+
+Files are stored as Telegram messages in your **Saved Messages** or in a private Telegram Channel (folder). Each message contains a single media attachment — the file. There are no external databases or servers. Telegram Drive reads and writes these messages directly using your API credentials.
+
+<CardGroup cols={2}>
+  <Card title="Folder management" icon="folder" href="/features/folders">
+    Learn how folders work and how to create them
+  </Card>
+  <Card title="Uploading & Downloading" icon="arrow-up-from-bracket" href="/features/upload-download">
+    Upload files by drag-and-drop or the upload button
+  </Card>
+  <Card title="Media streaming" icon="play" href="/features/media-streaming">
+    Stream video and audio without downloading first
+  </Card>
+  <Card title="Searching files" icon="magnifying-glass" href="/features/search">
+    Find files across all your folders
+  </Card>
+</CardGroup>

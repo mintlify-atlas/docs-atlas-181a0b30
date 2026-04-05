@@ -1,0 +1,73 @@
+---
+title: "Folder Management"
+description: "Create and manage folders to organize your cloud storage"
+---
+
+Folders in Telegram Drive are private Telegram Channels that belong to your account. Each folder stores files as messages inside that channel. When you create a folder in Telegram Drive, a private channel is created on Telegram — and when you delete a folder, that channel is permanently deleted along with every file it contains.
+
+## How folders work
+
+Telegram Drive identifies channels as folders by inspecting two properties:
+
+1. **Channel title** — if the title contains `[TD]` (case-insensitive), the channel is recognized as a Telegram Drive folder.
+2. **Channel description (about)** — if the description contains `[telegram-drive-folder]`, the channel is recognized as a folder.
+
+When you click **Sync** in the sidebar, Telegram Drive scans all your Telegram dialogs and applies these two checks to every channel it finds. Any matching channels are added to your folder list.
+
+<Note>
+All Telegram Drive folders are private channels visible only to you. They do not appear in Telegram's public channel directory and cannot be joined by others.
+</Note>
+
+## Saved Messages — your root folder
+
+**Saved Messages** is your default storage location. It corresponds to Telegram's built-in "Saved Messages" chat, which is available on every Telegram account. You cannot delete it, and it is always shown at the top of the sidebar.
+
+When you open Telegram Drive, the file explorer starts in Saved Messages. Any file you upload without first selecting a specific folder goes to Saved Messages.
+
+## Creating a folder
+
+<Steps>
+  <Step title="Click Create Folder in the sidebar">
+    At the bottom of the sidebar, click the **Create Folder** button (the dashed-border button with a plus icon).
+  </Step>
+  <Step title="Type a folder name">
+    An input field appears inline. Type the name you want for your folder and press `Enter`.
+  </Step>
+  <Step title="Wait for the channel to be created">
+    Telegram Drive calls the Telegram API to create a private broadcast channel titled `<your name> [TD]` with the description `Telegram Drive Storage Folder\n[telegram-drive-folder]`. The new folder appears in your sidebar immediately.
+  </Step>
+</Steps>
+
+## Deleting a folder
+
+To delete a folder, hover over it in the sidebar and click the delete icon that appears.
+
+<Warning>
+Deleting a folder permanently deletes the underlying Telegram Channel and **all messages (files) inside it**. This action cannot be undone. There is no trash or recovery mechanism — the files are gone from Telegram immediately.
+</Warning>
+
+## Moving files between folders
+
+You can move files between folders in two ways:
+
+**Drag and drop** — Drag a file card and drop it onto a folder in the sidebar or onto a folder card in the grid. Telegram Drive forwards the messages to the target folder and deletes them from the source.
+
+**Move to... modal** — Select one or more files, then click **Move to...** in the top bar. Choose a destination folder from the modal. You can move files back to Saved Messages by selecting it from the top of the list.
+
+## How the folder scan works
+
+When you click **Sync**, Telegram Drive iterates through all your Telegram dialogs:
+
+- For each channel, it first checks if the title contains `[TD]`. If it does, the channel is added as a folder and the `[TD]` tag is stripped from the display name.
+- If the title does not match, Telegram Drive fetches the full channel info and checks if the `about` field contains `[telegram-drive-folder]`.
+
+This two-strategy approach ensures compatibility regardless of whether a folder was created by title tagging or description tagging.
+
+<CardGroup cols={2}>
+  <Card title="File management" icon="folder-open" href="/features/file-management">
+    Browse and organize files within folders
+  </Card>
+  <Card title="Uploading & Downloading" icon="arrow-up-from-bracket" href="/features/upload-download">
+    Upload files to any folder using drag-and-drop
+  </Card>
+</CardGroup>

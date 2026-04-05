@@ -1,0 +1,103 @@
+{
+  "projectType": "saas",
+  "projectName": "Telegram Drive",
+  "projectDescription": "An open-source cross-platform desktop app that turns your Telegram account into an unlimited cloud storage drive, built with Tauri, Rust, and React.",
+  "theme": "almond",
+  "primaryColor": "#f55323",
+  "lightColor": "#fcad8c",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "getting-telegram-api-credentials"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/file-management",
+              "features/folders",
+              "features/media-streaming",
+              "features/upload-download",
+              "features/search"
+            ]
+          },
+          {
+            "group": "Configuration & Settings",
+            "pages": [
+              "configuration/app-settings",
+              "configuration/auto-updates",
+              "configuration/keyboard-shortcuts"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/building-from-source",
+              "development/architecture",
+              "development/contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Command Reference",
+        "groups": [
+          {
+            "group": "Tauri Commands",
+            "pages": [
+              "commands/auth",
+              "commands/file-system",
+              "commands/streaming",
+              "commands/network"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Unlimited cloud storage using Telegram's infrastructure",
+    "Virtual scrolling for folders with thousands of files",
+    "Media streaming for video and audio files without downloading",
+    "Drag-and-drop file upload and management",
+    "Folder management via private Telegram Channels",
+    "Inline thumbnail previews for images and media",
+    "Auto-updates for Windows, macOS, and Linux",
+    "Privacy-focused: API keys and data stored locally only",
+    "Two-factor authentication (2FA) support",
+    "Global file search across all folders",
+    "Bandwidth monitoring widget",
+    "Upload and download queue management"
+  ],
+  "publicApiSurface": [
+    "cmd_connect(api_id) -> bool",
+    "cmd_auth_request_code(phone, api_id, api_hash) -> string",
+    "cmd_auth_sign_in(code) -> AuthResult",
+    "cmd_auth_check_password(password) -> AuthResult",
+    "cmd_check_connection() -> bool",
+    "cmd_logout() -> bool",
+    "cmd_get_files(folder_id?) -> Vec<FileMetadata>",
+    "cmd_upload_file(path, folder_id?, transfer_id?) -> string",
+    "cmd_download_file(message_id, save_path, folder_id?, transfer_id?) -> string",
+    "cmd_delete_file(message_id, folder_id?) -> bool",
+    "cmd_move_files(message_ids, source_folder_id?, target_folder_id?) -> bool",
+    "cmd_create_folder(name) -> FolderMetadata",
+    "cmd_delete_folder(folder_id) -> bool",
+    "cmd_scan_folders() -> Vec<FolderMetadata>",
+    "cmd_search_global(query) -> Vec<FileMetadata>",
+    "cmd_get_preview(message_id, folder_id?) -> string",
+    "cmd_get_thumbnail(message_id, folder_id?) -> string",
+    "cmd_get_bandwidth() -> BandwidthStats",
+    "cmd_get_stream_token() -> string",
+    "cmd_is_network_available() -> bool",
+    "cmd_clean_cache() -> bool"
+  ]
+}

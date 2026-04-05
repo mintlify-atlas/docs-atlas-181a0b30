@@ -1,0 +1,73 @@
+---
+title: "Welcome to Telegram Drive"
+description: "Turn your Telegram account into an unlimited, secure cloud storage drive. An open-source desktop app built with Tauri, Rust, and React."
+---
+
+Telegram Drive is a free, open-source desktop application for Windows, macOS, and Linux that transforms your Telegram account into a full-featured cloud storage drive. It uses Telegram's generous file infrastructure to give you unlimited storage with a familiar file-explorer interface — all without sending your data through any third-party servers.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Download the app and get connected in under 5 minutes
+  </Card>
+  <Card title="Get API Credentials" icon="key" href="/getting-telegram-api-credentials">
+    Learn how to get your Telegram API ID and Hash from my.telegram.org
+  </Card>
+  <Card title="File Management" icon="folder-open" href="/features/file-management">
+    Upload, download, preview, and organize your files
+  </Card>
+  <Card title="Media Streaming" icon="play" href="/features/media-streaming">
+    Stream video and audio files directly without downloading
+  </Card>
+</CardGroup>
+
+## Why Telegram Drive?
+
+Telegram Drive uses Telegram as the storage backend, giving you:
+
+- **Unlimited storage** — Telegram imposes no overall storage cap on files in your account
+- **Privacy by design** — Your API credentials never leave your device. No third-party servers are involved
+- **Cross-platform** — Native desktop apps for macOS (Intel and Apple Silicon), Windows, and Linux
+- **High performance** — Virtual scrolling renders thousands of files instantly without lag
+- **No subscription** — Completely free and open-source under the MIT license
+
+## How it works
+
+Telegram Drive connects to Telegram using your own API credentials (obtained from [my.telegram.org](https://my.telegram.org)). Your "Saved Messages" acts as the root storage location, and private Telegram Channels act as folders. Files are stored directly on Telegram's servers as messages with media attachments.
+
+<Note>
+Telegram Drive is not affiliated with Telegram FZ-LLC. Use it responsibly and in accordance with [Telegram's Terms of Service](https://telegram.org/tos).
+</Note>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Folder management" icon="folder" href="/features/folders">
+    Create and manage folders using private Telegram Channels
+  </Card>
+  <Card title="Upload & Download" icon="arrow-up-from-bracket" href="/features/upload-download">
+    Drag-and-drop uploads with real-time progress tracking
+  </Card>
+  <Card title="Search" icon="magnifying-glass" href="/features/search">
+    Search for files across all your folders instantly
+  </Card>
+  <Card title="Auto-updates" icon="rotate" href="/configuration/auto-updates">
+    Seamless automatic updates for all platforms
+  </Card>
+</CardGroup>
+
+## Getting started
+
+<Steps>
+  <Step title="Get your Telegram API credentials">
+    Visit [my.telegram.org](https://my.telegram.org), sign in, and create an application to get your **API ID** and **API Hash**. See [Getting API Credentials](/getting-telegram-api-credentials) for a step-by-step guide.
+  </Step>
+  <Step title="Download and install Telegram Drive">
+    Download the latest release for your platform from [GitHub Releases](https://github.com/caamer20/Telegram-Drive/releases). Run the installer and launch the app.
+  </Step>
+  <Step title="Connect your Telegram account">
+    Enter your API ID, API Hash, and phone number. Telegram will send you a verification code — enter it to complete sign-in.
+  </Step>
+  <Step title="Start managing your files">
+    You're now connected. Browse your Saved Messages, create folders, and start uploading files. See the [Quickstart guide](/quickstart) for a full walkthrough.
+  </Step>
+</Steps>

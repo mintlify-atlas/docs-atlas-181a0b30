@@ -1,0 +1,504 @@
+---
+title: "File system commands"
+description: "Tauri commands for listing, uploading, downloading, moving, deleting, and previewing files and folders."
+---
+
+These commands cover all file and folder operations in Telegram Drive. Files are stored as Telegram messages with media attachments. Folders are private Telegram Channels whose titles contain `[TD]` or whose descriptions contain `[telegram-drive-folder]`.
+
+---
+
+## cmd_get_files
+
+Lists the files in a folder (or in Saved Messages if no folder is specified). Returns at most 100 files.
+
+**Parameters**
+
+<ParamField path="folder_id" type="number | null">
+  The Telegram Channel ID of the folder to list. Pass `null` to list files in Saved Messages (the root).
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="FileMetadata[]">
+  An array of file metadata objects. See the `FileMetadata` type below.
+</ResponseField>
+
+**`FileMetadata` fields**
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `number` | Telegram message ID, used as the file identifier. |
+| `folder_id` | `number \| null` | The folder this file belongs to. |
+| `name` | `string` | File name, as stored in Telegram. |
+| `size` | `number` | File size in bytes. |
+| `mime_type` | `string \| null` | MIME type, e.g. `"image/jpeg"`. |
+| `file_ext` | `string \| null` | File extension without the dot, e.g. `"pdf"`. |
+| `created_at` | `string` | ISO-style date string from the Telegram message timestamp. |
+| `icon_type` | `string` | Always `"file"` for files returned by this command. |
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+// List files in Saved Messages
+const files = await invoke<FileMetadata[]>('cmd_get_files', { folderId: null });
+
+// List files in a specific folder
+const folderFiles = await invoke<FileMetadata[]>('cmd_get_files', {
+  folderId: 1234567890,
+});
+```
+
+---
+
+## cmd_upload_file
+
+Uploads a local file to Telegram and sends it as a message in the target folder (or Saved Messages). Emits `upload-progress` Tauri events during the transfer.
+
+**Parameters**
+
+<ParamField path="path" type="string" required>
+  Absolute path to the local file to upload.
+</ParamField>
+
+<ParamField path="folder_id" type="number | null">
+  Target folder ID. Pass `null` to upload to Saved Messages.
+</ParamField>
+
+<ParamField path="transfer_id" type="string | null">
+  Optional transfer ID string. When provided, `upload-progress` events are emitted with `{ id, percent }` payloads as the upload progresses.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="string">
+  `"File uploaded successfully"` on success.
+</ResponseField>
+
+**Events emitted**
+
+The command emits `upload-progress` events on the Tauri event bus while the upload is in progress:
+
+```typescript
+interface ProgressPayload {
+  id: string;    // The transfer_id you passed in
+  percent: number; // 0–100
+}
+```
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+const unlisten = await listen<{ id: string; percent: number }>(
+  'upload-progress',
+  (event) => console.log(`Upload ${event.payload.id}: ${event.payload.percent}%`)
+);
+
+await invoke<string>('cmd_upload_file', {
+  path: '/home/user/document.pdf',
+  folderId: 1234567890,
+  transferId: 'transfer-abc-123',
+});
+
+unlisten();
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"Daily bandwidth limit (...) exceeded! ..."` | The 250 GB daily transfer cap was reached. |
+| File system errors | The local file does not exist or cannot be read. |
+
+---
+
+## cmd_download_file
+
+Downloads a file from Telegram and saves it to a local path. Emits `download-progress` Tauri events during the transfer.
+
+**Parameters**
+
+<ParamField path="message_id" type="number" required>
+  The Telegram message ID of the file to download (same as `FileMetadata.id`).
+</ParamField>
+
+<ParamField path="save_path" type="string" required>
+  Absolute path where the file should be saved on disk.
+</ParamField>
+
+<ParamField path="folder_id" type="number | null">
+  The folder the file belongs to. Pass `null` for Saved Messages.
+</ParamField>
+
+<ParamField path="transfer_id" type="string | null">
+  Optional transfer ID. When provided, `download-progress` events are emitted with `{ id, percent }` payloads.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="string">
+  `"Download successful"` on success.
+</ResponseField>
+
+**Events emitted**
+
+The command emits `download-progress` events:
+
+```typescript
+interface ProgressPayload {
+  id: string;
+  percent: number; // 0–100
+}
+```
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+const unlisten = await listen<{ id: string; percent: number }>(
+  'download-progress',
+  (event) => console.log(`Download ${event.payload.id}: ${event.payload.percent}%`)
+);
+
+await invoke<string>('cmd_download_file', {
+  messageId: 42,
+  savePath: '/home/user/Downloads/document.pdf',
+  folderId: 1234567890,
+  transferId: 'dl-abc-123',
+});
+
+unlisten();
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"Message not found"` | No message with that ID exists in the peer. |
+| `"No media in message"` | The message exists but has no file attachment. |
+| `"Daily bandwidth limit (...) exceeded! ..."` | The 250 GB daily transfer cap was reached. |
+
+---
+
+## cmd_delete_file
+
+Permanently deletes a file (Telegram message) from a folder or Saved Messages.
+
+**Parameters**
+
+<ParamField path="message_id" type="number" required>
+  The Telegram message ID of the file to delete.
+</ParamField>
+
+<ParamField path="folder_id" type="number | null">
+  The folder the file belongs to. Pass `null` for Saved Messages.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` when the message is deleted.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+await invoke<boolean>('cmd_delete_file', {
+  messageId: 42,
+  folderId: 1234567890,
+});
+```
+
+---
+
+## cmd_move_files
+
+Moves one or more files from a source folder to a target folder by forwarding the messages and then deleting the originals.
+
+**Parameters**
+
+<ParamField path="message_ids" type="number[]" required>
+  Array of Telegram message IDs to move.
+</ParamField>
+
+<ParamField path="source_folder_id" type="number | null">
+  The folder the files currently reside in. Pass `null` for Saved Messages.
+</ParamField>
+
+<ParamField path="target_folder_id" type="number | null">
+  The destination folder. Pass `null` to move files into Saved Messages.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` when all files have been forwarded and deleted from the source. Returns `true` immediately if source and target are the same folder.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+await invoke<boolean>('cmd_move_files', {
+  messageIds: [42, 43, 44],
+  sourceFolderId: 1111111111,
+  targetFolderId: 2222222222,
+});
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"Forward failed: ..."` | Telegram rejected the forward request. |
+| `"Delete original failed: ..."` | Files were forwarded but originals could not be deleted. |
+
+---
+
+## cmd_create_folder
+
+Creates a new storage folder by creating a private broadcast Telegram Channel. The channel title is suffixed with `[TD]` and its description is set to `"Telegram Drive Storage Folder\n[telegram-drive-folder]"` so it can be discovered by `cmd_scan_folders`.
+
+**Parameters**
+
+<ParamField path="name" type="string" required>
+  Display name for the new folder.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="id" type="number">
+  The Telegram Channel ID of the newly created folder.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The display name of the folder (as provided — without the `[TD]` suffix).
+</ResponseField>
+
+<ResponseField name="parent_id" type="number | null">
+  Always `null`; nested folders are not currently supported.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+interface FolderMetadata {
+  id: number;
+  name: string;
+  parent_id: number | null;
+}
+
+const folder = await invoke<FolderMetadata>('cmd_create_folder', {
+  name: 'My Documents',
+});
+// folder.id is the Telegram Channel ID to use in other commands
+```
+
+---
+
+## cmd_delete_folder
+
+Permanently deletes a storage folder by deleting its underlying Telegram Channel and all messages it contains.
+
+**Parameters**
+
+<ParamField path="folder_id" type="number" required>
+  The Telegram Channel ID of the folder to delete.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` when the channel is deleted.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+await invoke<boolean>('cmd_delete_folder', { folderId: 1234567890 });
+```
+
+<Warning>
+Deleting a folder deletes the Telegram Channel and all files stored in it. This action cannot be undone.
+</Warning>
+
+---
+
+## cmd_scan_folders
+
+Scans all Telegram dialogs (chats) and returns any that are Telegram Drive folders. A channel is identified as a folder if its title contains `[TD]` or if its "about" description contains `[telegram-drive-folder]`.
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="result" type="FolderMetadata[]">
+  Array of folder metadata objects for all discovered Telegram Drive folders.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+interface FolderMetadata {
+  id: number;
+  name: string;
+  parent_id: number | null;
+}
+
+const folders = await invoke<FolderMetadata[]>('cmd_scan_folders');
+```
+
+<Note>
+Scanning can take several seconds if you have many Telegram dialogs, because the command iterates all chats and fetches full channel info for each one.
+</Note>
+
+---
+
+## cmd_search_global
+
+Searches across all Telegram dialogs for documents whose filename matches the query. Returns up to 50 results.
+
+**Parameters**
+
+<ParamField path="query" type="string" required>
+  The search string to match against file names.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="FileMetadata[]">
+  Array of matching file metadata objects. The `folder_id` field on each result reflects the Telegram peer (channel, user, or chat) where the file was found.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const results = await invoke<FileMetadata[]>('cmd_search_global', {
+  query: 'invoice',
+});
+```
+
+---
+
+## cmd_get_preview
+
+Downloads a file and returns either a base64 data URL (for images) or a local file path (for other file types). Results are cached on disk in the app cache directory under `previews/`. The cache is automatically pruned to a maximum of 30 files or 80 MB, whichever limit is hit first.
+
+**Parameters**
+
+<ParamField path="message_id" type="number" required>
+  The Telegram message ID of the file to preview.
+</ParamField>
+
+<ParamField path="folder_id" type="number | null">
+  The folder the file belongs to. Pass `null` for Saved Messages.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="string">
+  For image files (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`): a `data:<mime>;base64,<data>` string ready to use as an `<img>` `src`.
+
+  For other file types: the absolute local file path of the downloaded file.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const preview = await invoke<string>('cmd_get_preview', {
+  messageId: 42,
+  folderId: 1234567890,
+});
+
+// For images, preview is a data URL:
+// "data:image/jpeg;base64,/9j/4AAQ..."
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"File not found or failed to download"` | Message does not exist or media download failed. |
+| `"Daily bandwidth limit (...) exceeded! ..."` | The 250 GB daily transfer cap was reached. |
+
+---
+
+## cmd_get_thumbnail
+
+Returns a small base64-encoded thumbnail for image files. Non-image files return an empty string. Thumbnails are cached in the app data directory under `thumbnails/`.
+
+**Parameters**
+
+<ParamField path="message_id" type="number" required>
+  The Telegram message ID of the file.
+</ParamField>
+
+<ParamField path="folder_id" type="number | null">
+  The folder the file belongs to. Pass `null` for Saved Messages.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="string">
+  A `data:<mime>;base64,<data>` string for image files. An empty string (`""`) for non-image files or if the thumbnail could not be fetched.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const thumbnail = await invoke<string>('cmd_get_thumbnail', {
+  messageId: 42,
+  folderId: 1234567890,
+});
+
+if (thumbnail) {
+  // Use as <img src={thumbnail} />
+}
+```
+
+---
+
+## cmd_clean_cache
+
+Deletes the entire preview cache directory (`<app_cache_dir>/previews/`).
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="result" type="null">
+  Returns `null` (unit type) on success.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+await invoke('cmd_clean_cache');
+```

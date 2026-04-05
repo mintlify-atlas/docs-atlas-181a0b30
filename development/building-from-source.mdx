@@ -1,0 +1,134 @@
+---
+title: "Building from source"
+description: "Build Telegram Drive from source code for development or custom builds"
+---
+
+## Prerequisites
+
+You need the following tools installed before building Telegram Drive:
+
+- **Node.js v18+** — [nodejs.org](https://nodejs.org)
+- **Rust (stable toolchain)** — install via [rustup.rs](https://rustup.rs)
+- **A Telegram account** with an API ID and API Hash from [my.telegram.org](https://my.telegram.org)
+
+In addition, each platform requires its own system dependencies.
+
+<Tabs>
+  <Tab title="macOS">
+    Install Xcode Command Line Tools:
+
+    ```bash
+    xcode-select --install
+    ```
+
+    This provides `clang`, `make`, and other build tools required by Tauri and the Rust crates.
+  </Tab>
+  <Tab title="Windows">
+    Install the **Microsoft C++ Build Tools** (MSVC). The recommended way is to install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select the **Desktop development with C++** workload.
+
+    <Note>
+      The full Visual Studio IDE is not required — the standalone Build Tools package is sufficient.
+    </Note>
+  </Tab>
+  <Tab title="Linux">
+    On Debian/Ubuntu-based systems, install the required system libraries:
+
+    ```bash
+    sudo apt-get update
+    sudo apt-get install -y libwebkit2gtk-4.1-dev \
+      build-essential \
+      curl \
+      wget \
+      file \
+      libssl-dev \
+      libgtk-3-dev \
+      libayatana-appindicator3-dev \
+      librsvg2-dev
+    ```
+
+    Adjust package names as needed for your distribution.
+  </Tab>
+</Tabs>
+
+## Build steps
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/caamer20/Telegram-Drive.git
+    cd Telegram-Drive
+    ```
+  </Step>
+  <Step title="Install frontend dependencies">
+    ```bash
+    cd app
+    npm install
+    ```
+
+    This installs all JavaScript dependencies listed in `app/package.json`, including React, TailwindCSS, Framer Motion, TanStack Query, and the Tauri API bindings.
+  </Step>
+  <Step title="Run in development mode">
+    ```bash
+    npm run tauri dev
+    ```
+
+    This command starts two processes in parallel:
+
+    - **Vite dev server** (`npm run dev`) on `http://localhost:1420` — serves the React frontend with hot module replacement
+    - **Tauri host process** — compiles the Rust backend and opens the native app window pointing at the Vite dev server
+
+    Changes to TypeScript and React files reflect instantly without restarting. Changes to Rust files trigger an automatic recompile of the backend.
+  </Step>
+  <Step title="Build a production binary">
+    ```bash
+    npm run tauri build
+    ```
+
+    Before bundling, Tauri runs `npm run build` which compiles TypeScript and produces an optimized Vite bundle. The Rust backend is then compiled in release mode.
+
+    Built artifacts land in `app/src-tauri/target/release/bundle/`:
+
+    | Platform | Output |
+    |----------|--------|
+    | macOS | `.dmg` and `.app` in `bundle/dmg/` and `bundle/macos/` |
+    | Windows | `.msi` in `bundle/msi/` |
+    | Linux | `.AppImage` and `.deb` in `bundle/appimage/` and `bundle/deb/` |
+
+    <Tip>
+      To build for a specific macOS architecture, pass the `--target` flag:
+
+      ```bash
+      # Apple Silicon
+      npm run tauri build -- --target aarch64-apple-darwin
+
+      # Intel
+      npm run tauri build -- --target x86_64-apple-darwin
+      ```
+    </Tip>
+  </Step>
+</Steps>
+
+## Development workflow
+
+When working on the frontend, you only need the Vite dev server running in most cases. To avoid the full Tauri startup overhead during quick UI iterations, you can run:
+
+```bash
+npm run dev
+```
+
+This starts the Vite server alone at `http://localhost:1420`. Tauri-specific APIs (`invoke`, plugins) won't be available in the browser, but layout and styling changes are visible immediately.
+
+For anything that touches Rust or Tauri commands, use `npm run tauri dev` to get the full native environment.
+
+## Notes on the Rust workspace
+
+The Rust crate lives in `app/src-tauri/`. Key files:
+
+- `Cargo.toml` — dependencies including `grammers-client`, `actix-web`, Tauri plugins, and `tokio`
+- `src/lib.rs` — application entry point; registers plugins, state, and the streaming server
+- `src/commands/` — Tauri command handlers organized by module (`auth`, `fs`, `preview`, `network`, `streaming`, `utils`)
+- `src/server.rs` — Actix Web streaming server
+- `src/bandwidth.rs` — bandwidth tracking and daily-limit enforcement
+- `src/models.rs` — shared data structures serialized over the IPC boundary
+
+The `grammers` crates are pinned to a specific git commit (`d07f96f`) rather than a crates.io version — Cargo will fetch this automatically on first build.

@@ -1,0 +1,66 @@
+---
+title: "Searching Files"
+description: "Find files across all your Telegram Drive folders with global search"
+---
+
+Telegram Drive includes a global search bar that queries Telegram's built-in search API to find files across all your folders at once — no need to browse each folder individually.
+
+## How search works
+
+When you type in the search bar, Telegram Drive calls the `cmd_search_global` Tauri command, which invokes Telegram's `messages.searchGlobal` API with the `InputMessagesFilterDocument` filter. This filter restricts results to documents (files), excluding photos, stickers, and other message types.
+
+The search is performed server-side by Telegram — your query is sent to Telegram's servers, which return matching results from your account's message history. Results are limited to **50 files per search** by the API.
+
+## Using the search bar
+
+The search bar is located in the top bar, center of the screen, with the placeholder text **Search files...**.
+
+<Steps>
+  <Step title="Click the search bar">
+    Click the search input in the top bar. You can also use it from any folder — search is always global.
+  </Step>
+  <Step title="Type your search term">
+    Start typing the file name or part of it. Results are fetched when you submit or after a short debounce.
+  </Step>
+  <Step title="Browse results">
+    Matching files appear in the file explorer, replacing the current folder view. Each result shows the file name, size, and the date it was uploaded.
+  </Step>
+  <Step title="Clear the search">
+    Delete the text in the search bar to return to your current folder view.
+  </Step>
+</Steps>
+
+<Note>
+Search is global across all your Telegram Drive folders and Saved Messages. You do not need to be inside a specific folder — the results come from your entire Telegram account.
+</Note>
+
+## What is searched
+
+Telegram indexes **file names**. The search matches files whose names contain your query string. Searching `report` returns files named `report-2024.pdf`, `annual_report.xlsx`, and similar.
+
+Search does not inspect file contents — only the file name attribute stored with each Telegram message.
+
+## Search results
+
+Results are displayed in the same file grid or list view you are currently using. You can right-click any result to download, preview, or delete it just as you would with any other file.
+
+Because results come from across all folders, each result's `folder_id` is preserved, so actions like download and delete operate on the correct source folder.
+
+## Limitations
+
+- **Up to 50 results** — the Telegram API returns a maximum of 50 matches per query.
+- **Telegram-indexed content only** — search relies on Telegram's server-side indexing. Newly uploaded files may not appear immediately in search results.
+- **File names only** — file contents, MIME types, and metadata fields other than the file name are not searched.
+
+<Tip>
+Use specific search terms to get the most relevant results within the 50-result limit. For example, search `invoice_2025` rather than just `invoice` to narrow down results quickly.
+</Tip>
+
+<CardGroup cols={2}>
+  <Card title="File management" icon="folder-open" href="/features/file-management">
+    Browse and organize files within a folder
+  </Card>
+  <Card title="Folder management" icon="folder" href="/features/folders">
+    Create and manage folders for your files
+  </Card>
+</CardGroup>

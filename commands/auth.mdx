@@ -1,0 +1,246 @@
+---
+title: "Auth commands"
+description: "Tauri commands for connecting to Telegram and managing the authentication flow."
+---
+
+These commands handle the full Telegram authentication lifecycle: initializing the MTProto client, requesting a login code, signing in with a code or 2FA password, checking the connection, and logging out.
+
+---
+
+## cmd_connect
+
+Initializes the Telegram MTProto client with the given API ID and stores it in application state. If a client is already initialized it is returned immediately. If a previous runner is running it is shut down cleanly before a new one is started.
+
+**Parameters**
+
+<ParamField path="api_id" type="number" required>
+  Your Telegram application API ID, obtained from [my.telegram.org](https://my.telegram.org).
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` when the client is successfully initialized.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const ok = await invoke<boolean>('cmd_connect', { apiId: 12345678 });
+```
+
+<Note>
+Call `cmd_connect` once at application startup before using any other command that requires an active Telegram client.
+</Note>
+
+---
+
+## cmd_auth_request_code
+
+Sends a Telegram login code to the given phone number. Stores the resulting login token in application state for use by `cmd_auth_sign_in`. Automatically retries once on `AUTH_RESTART` or server 500 errors.
+
+**Parameters**
+
+<ParamField path="phone" type="string" required>
+  The user's phone number in international format, e.g. `+15551234567`.
+</ParamField>
+
+<ParamField path="api_id" type="number" required>
+  Your Telegram application API ID.
+</ParamField>
+
+<ParamField path="api_hash" type="string" required>
+  Your Telegram application API hash. Must not be empty.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="result" type="string">
+  The string `"code_sent"` on success.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const status = await invoke<string>('cmd_auth_request_code', {
+  phone: '+15551234567',
+  apiId: 12345678,
+  apiHash: 'your_api_hash_here',
+});
+// status === "code_sent"
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"API Hash cannot be empty."` | `api_hash` was blank or whitespace-only. |
+| `"FLOOD_WAIT_<seconds>"` | Telegram rate-limited the request. Wait the indicated number of seconds. |
+| `"Telegram Error after retry: ..."` | `AUTH_RESTART` or 500 error persisted after one retry. |
+
+---
+
+## cmd_auth_sign_in
+
+Signs in with the verification code sent to the user's phone. Requires that `cmd_auth_request_code` was called first to populate the login token in state.
+
+**Parameters**
+
+<ParamField path="code" type="string" required>
+  The verification code received via Telegram (e.g. `"12345"`).
+</ParamField>
+
+**Returns**
+
+<ResponseField name="success" type="boolean">
+  `true` if sign-in completed. `false` if a further step is required.
+</ResponseField>
+
+<ResponseField name="next_step" type="string | null">
+  The next step in the auth flow. One of `"dashboard"` (signed in successfully) or `"password"` (two-step verification required).
+</ResponseField>
+
+<ResponseField name="error" type="string | null">
+  An error message, if the command itself returned an error object.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+interface AuthResult {
+  success: boolean;
+  next_step: string | null;
+  error: string | null;
+}
+
+const result = await invoke<AuthResult>('cmd_auth_sign_in', { code: '12345' });
+
+if (result.next_step === 'dashboard') {
+  // Signed in
+} else if (result.next_step === 'password') {
+  // Prompt for 2FA password
+}
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"Client not initialized"` | `cmd_connect` was not called first. |
+| `"No login session found (restart flow)"` | `cmd_auth_request_code` was not called first. |
+| `"Sign in failed: ..."` | Telegram rejected the code (e.g. wrong code, expired). |
+
+---
+
+## cmd_auth_check_password
+
+Completes two-step verification (2FA) with the user's cloud password. Must be called after `cmd_auth_sign_in` returns `next_step: "password"`.
+
+**Parameters**
+
+<ParamField path="password" type="string" required>
+  The user's Telegram two-step verification password.
+</ParamField>
+
+**Returns**
+
+<ResponseField name="success" type="boolean">
+  `true` when 2FA succeeds and the user is fully authenticated.
+</ResponseField>
+
+<ResponseField name="next_step" type="string | null">
+  `"dashboard"` on success.
+</ResponseField>
+
+<ResponseField name="error" type="string | null">
+  An error message if authentication failed.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+interface AuthResult {
+  success: boolean;
+  next_step: string | null;
+  error: string | null;
+}
+
+const result = await invoke<AuthResult>('cmd_auth_check_password', {
+  password: 'my2FApassword',
+});
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"Client not initialized"` | No active Telegram client in state. |
+| `"No password session found"` | `cmd_auth_sign_in` was not called, or it did not return `next_step: "password"`. |
+| `"2FA Failed: ..."` | Telegram rejected the password. |
+
+---
+
+## cmd_check_connection
+
+Verifies that the Telegram client is alive by calling `get_me`. If the ping fails, and a stored API ID is available, automatically reinitializes the client and retries.
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` if the client is connected and responsive. `false` if there is no client and no stored API ID to reconnect with.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+const connected = await invoke<boolean>('cmd_check_connection');
+```
+
+**Error cases**
+
+| Error | Cause |
+|---|---|
+| `"Reconnect succeeded but ping failed."` | Client reinitialised but `get_me` still failed. |
+| `"Auto-reconnect failed: ..."` | Client could not be reinitialised. |
+
+---
+
+## cmd_logout
+
+Signs out the current user, shuts down the network runner, clears all in-memory state, and deletes the local session file (`telegram.session` and its WAL/SHM companions). The sign-out RPC to Telegram is attempted but failures are silently ignored so that local state is always cleared.
+
+**Parameters**
+
+None.
+
+**Returns**
+
+<ResponseField name="result" type="boolean">
+  `true` when logout is complete.
+</ResponseField>
+
+**Example**
+
+```typescript
+import { invoke } from '@tauri-apps/api/core';
+
+await invoke<boolean>('cmd_logout');
+```
+
+<Warning>
+Logout permanently removes the local session. The user will need to go through the full authentication flow again after calling this command.
+</Warning>

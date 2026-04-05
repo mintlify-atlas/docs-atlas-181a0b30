@@ -1,0 +1,212 @@
+---
+title: "Architecture"
+description: "How Telegram Drive is structured — frontend, backend, and the communication layer"
+---
+
+Telegram Drive is a [Tauri v2](https://tauri.app) desktop application. The frontend is a React single-page app served by a native WebView; the backend is a Rust binary that owns the Telegram connection and all file I/O. The two halves communicate through Tauri's IPC layer and a local HTTP server.
+
+## High-level structure
+
+```
+┌─────────────────────────────────────────────────────┐
+│  Native Window (WebView)                            │
+│                                                     │
+│  React + TypeScript + TailwindCSS + Framer Motion   │
+│  ┌─────────────┐    ┌──────────────────────────┐   │
+│  │  AuthWizard │    │  Dashboard               │   │
+│  └─────────────┘    │  ├── Sidebar (folders)   │   │
+│                     │  ├── FileExplorer         │   │
+│                     │  ├── UploadQueue          │   │
+│                     │  ├── DownloadQueue        │   │
+│                     │  └── MediaPlayer          │   │
+│                     └──────────────────────────┘   │
+│                                                     │
+│  tauri.invoke() ──────────────────────────────────► │
+│  ◄────────────────────────── Tauri events           │
+└──────────────────────────┬──────────────────────────┘
+                           │ IPC
+┌──────────────────────────▼──────────────────────────┐
+│  Rust / Tauri backend                               │
+│                                                     │
+│  TelegramState (Arc<Mutex<Client>>)                 │
+│  ├── commands/auth.rs   — sign in / sign out        │
+│  ├── commands/fs.rs     — list, upload, download    │
+│  ├── commands/preview.rs — thumbnails               │
+│  ├── commands/network.rs — connectivity checks      │
+│  ├── commands/streaming.rs — stream token           │
+│  ├── bandwidth.rs       — daily transfer tracking   │
+│  └── models.rs          — shared data types         │
+│                                                     │
+│  Actix Web server (:14200) ◄── HTTP media requests  │
+│  grammers MTProto ──────────── Telegram API         │
+└─────────────────────────────────────────────────────┘
+```
+
+---
+
+## Frontend
+
+The frontend is a TypeScript React application built with Vite and styled with TailwindCSS v4. Animations use Framer Motion.
+
+### Component tree
+
+`App` is the root component. It holds a single boolean `isAuthenticated` state:
+
+- When `false`, it renders `AuthWizard` — the multi-step login flow (API credentials → phone number → verification code → 2FA password).
+- When `true`, it renders `Dashboard` — the main file management interface.
+
+`App` also mounts `UpdateBanner` (auto-update notifications), a `Toaster` for toast notifications (via `sonner`), and several context providers:
+
+| Provider | Purpose |
+|----------|---------|
+| `ThemeProvider` | Light/dark theme state and persistence |
+| `QueryClientProvider` | TanStack Query client for all server-state |
+| `ConfirmProvider` | Global confirmation dialog |
+| `DropZoneProvider` | Drag-and-drop zone registration |
+
+### Key components
+
+**Dashboard** — the top-level shell after login. Contains the sidebar and the active folder view.
+
+**Sidebar** — lists folders (private Telegram Channels) fetched via the `cmd_scan_folders` command. Clicking a folder updates the active folder ID.
+
+**FileExplorer** — renders the file grid or list for the active folder. Uses `@tanstack/react-virtual` for virtualized rendering, so folders with thousands of files render only the visible rows. The grid adapts its column count to the window width and uses a fixed pixel row height to keep the virtualizer and CSS in sync.
+
+**MediaPlayer** — streams audio and video via the local HTTP server at `http://127.0.0.1:14200`. The player passes a one-time session token as a query parameter for authentication.
+
+**UploadQueue / DownloadQueue** — display live progress for in-flight transfers. Progress data arrives from the Rust backend via Tauri events (`upload-progress`, `download-progress`).
+
+### State management
+
+- **Server state** (file lists, folder lists, bandwidth stats) is managed by **TanStack Query** (`@tanstack/react-query`). Queries are keyed by folder ID and refetch automatically after mutations.
+- **UI state** (selected files, active folder, view mode) lives in local React `useState` / `useReducer` hooks.
+- **Persistent preferences** (theme, window state) are stored via `tauri-plugin-store`.
+
+---
+
+## Backend
+
+The backend is a Rust library crate (`app_lib`) that Tauri compiles into the native binary.
+
+### TelegramState
+
+`TelegramState` is the central shared state, registered with Tauri's managed-state system and accessed inside every command handler:
+
+```rust
+pub struct TelegramState {
+    pub client: Arc<Mutex<Option<Client>>>,
+    pub login_token: Arc<Mutex<Option<LoginToken>>>,
+    pub password_token: Arc<Mutex<Option<PasswordToken>>>,
+    pub api_id: Arc<Mutex<Option<i32>>>,
+    pub runner_shutdown: Arc<Mutex<Option<tokio::sync::oneshot::Sender<()>>>>,
+    pub runner_count: Arc<std::sync::atomic::AtomicU32>,
+}
+```
+
+`runner_shutdown` is particularly important: when the user reconnects, the old network runner must be shut down before a new one is spawned. Without this, runner tasks accumulate and exhaust the thread stack.
+
+### Telegram MTProto — grammers
+
+The Telegram connection is handled by the [`grammers`](https://github.com/Lonami/grammers) crates, which implement Telegram's MTProto protocol in pure Rust:
+
+- **`grammers-client`** — high-level client API (file upload/download, message listing, channel management)
+- **`grammers-session`** — SQLite-backed session persistence so users stay logged in across restarts
+- **`grammers-mtsender`** / **`grammers-tl-types`** — lower-level transport and TL (Type Language) types
+
+### Command handlers
+
+Tauri commands are the IPC endpoints called from the frontend via `invoke()`. They are organized into modules under `src/commands/`:
+
+| Module | Commands |
+|--------|---------|
+| `auth` | `cmd_auth_request_code`, `cmd_auth_sign_in`, `cmd_auth_check_password`, `cmd_connect`, `cmd_check_connection`, `cmd_logout` |
+| `fs` | `cmd_get_files`, `cmd_upload_file`, `cmd_delete_file`, `cmd_download_file`, `cmd_move_files`, `cmd_create_folder`, `cmd_delete_folder`, `cmd_scan_folders`, `cmd_search_global` |
+| `preview` | `cmd_get_preview`, `cmd_get_thumbnail`, `cmd_clean_cache` |
+| `network` | `cmd_is_network_available` |
+| `streaming` | `cmd_get_stream_token` |
+| `utils` | `cmd_log`, `cmd_get_bandwidth` |
+
+### Local streaming server
+
+Media files are served by an **Actix Web** HTTP server that starts on `127.0.0.1:14200` in a dedicated thread with its own Actix runtime. The server exposes a single route:
+
+```
+GET /stream/{folder_id}/{message_id}?token=<session_token>
+```
+
+The `token` query parameter must match a randomly generated 32-character hex token produced at startup and shared between the Rust server and the frontend via `cmd_get_stream_token`. This prevents other local processes from accessing the stream endpoint.
+
+The server streams the file in chunks using `grammers_client::iter_download` wrapped in an `async_stream`, so large files are never fully buffered in memory.
+
+### Bandwidth manager
+
+`BandwidthManager` tracks daily upload and download bytes in a JSON file at `app_data_dir/bandwidth.json`. It enforces a 250 GB daily cap and auto-resets when the date changes. The stats are exposed to the frontend via `cmd_get_bandwidth`.
+
+### Tauri plugins
+
+The following Tauri plugins are registered at startup:
+
+| Plugin | Purpose |
+|--------|---------|
+| `tauri-plugin-store` | Persistent key-value store for settings |
+| `tauri-plugin-window-state` | Save and restore window size/position |
+| `tauri-plugin-shell` | Open URLs in the system browser |
+| `tauri-plugin-dialog` | Native file open/save dialogs |
+| `tauri-plugin-fs` | File system access for downloads and cache |
+| `tauri-plugin-updater` | Auto-update checks and installs (Ed25519-signed) |
+| `tauri-plugin-process` | Application restart after update |
+
+---
+
+## Communication patterns
+
+### Frontend → backend: `invoke()`
+
+Commands are called from TypeScript using Tauri's `invoke()` function:
+
+```typescript
+import { invoke } from "@tauri-apps/api/core";
+
+const files = await invoke<FileMetadata[]>("cmd_get_files", {
+  folderId: activeFolderId,
+});
+```
+
+Commands are async and return a serialized Rust value or throw a string error.
+
+### Backend → frontend: Tauri events
+
+Long-running operations (uploads, downloads) push progress updates to the frontend using Tauri's event system. The frontend subscribes with `listen()`:
+
+```typescript
+import { listen } from "@tauri-apps/api/event";
+
+await listen<UploadProgress>("upload-progress", (event) => {
+  updateQueueItem(event.payload);
+});
+```
+
+### Frontend → streaming server: HTTP
+
+The `MediaPlayer` component constructs a URL directly to the Actix server and sets it as the `src` of a native `<video>` or `<audio>` element:
+
+```
+http://127.0.0.1:14200/stream/{folder_id}/{message_id}?token={streamToken}
+```
+
+The browser's media element handles range requests and buffering; the Actix server streams the bytes from Telegram on demand.
+
+---
+
+## Data models
+
+Core types are defined in `src/models.rs` (Rust) and mirrored as TypeScript interfaces on the frontend.
+
+| Type | Description |
+|------|-------------|
+| `FileMetadata` | A file stored in Telegram: `id`, `folder_id`, `name`, `size`, `mime_type`, `file_ext`, `created_at`, `icon_type` |
+| `FolderMetadata` | A folder (private Telegram Channel): `id`, `parent_id`, `name` |
+| `Drive` | The root storage entry: `chat_id`, `name`, `icon` |
+| `AuthState` | Current authentication phase: `LoggedOut`, `AwaitingCode`, `AwaitingPassword`, or `LoggedIn` |
+| `AuthResult` | Result of an auth command: `success`, `next_step`, `error` |
+| `BandwidthStats` | Daily transfer counters: `date`, `up_bytes`, `down_bytes` |

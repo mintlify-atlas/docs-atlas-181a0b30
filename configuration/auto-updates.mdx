@@ -1,0 +1,72 @@
+---
+title: "Auto-Updates"
+description: "Telegram Drive automatically checks for and installs updates"
+---
+
+Telegram Drive includes a built-in auto-update system powered by the Tauri updater plugin. You do not need to visit the releases page or manually download anything — the app handles updates for you.
+
+## How updates are checked
+
+Five seconds after the app starts, the `useUpdateCheck` hook calls `check()` from `@tauri-apps/plugin-updater`. This contacts the update endpoint at:
+
+```
+https://github.com/caamer20/Telegram-Drive/releases/latest/download/latest.json
+```
+
+If a newer version is available, the app stores the update metadata and marks an update as available. If no update is found, or if the check fails (for example due to no network), the app continues running normally and silently.
+
+## The update banner
+
+When an update is available, an animated banner slides down from the top of the window. The banner displays:
+
+- The new version number (e.g., `A new version (1.1.2) is available!`)
+- An **Update Now** button to begin downloading
+- A **dismiss** button (×) to hide the banner for the current session
+
+## Installing an update
+
+<Steps>
+  <Step title="Click Update Now">
+    Click the **Update Now** button in the update banner. The app begins downloading the update immediately.
+  </Step>
+  <Step title="Monitor download progress">
+    While downloading, the banner switches to show `Downloading update... N%` alongside a progress bar that fills as chunks are received. The dismiss button is hidden during the download.
+  </Step>
+  <Step title="Automatic relaunch">
+    Once the download completes and the update is installed, the app relaunches automatically via `relaunch()` from `@tauri-apps/plugin-process`. The new version is running when the window reappears.
+  </Step>
+</Steps>
+
+## Supported platforms
+
+Updates are built and published automatically via GitHub Actions for all supported platforms:
+
+| Platform | Installer format |
+|----------|-----------------|
+| Windows | `.msi` |
+| macOS (Intel) | `.dmg` |
+| macOS (Apple Silicon) | `.dmg` |
+| Linux | `.AppImage`, `.deb` |
+
+The updater delivers the correct binary for your platform automatically.
+
+## Update security
+
+<Note>
+  All releases are signed with an **Ed25519** key pair. The app's public key is embedded in `tauri.conf.json` and verified before any update is installed. This prevents tampered or counterfeit updates from being applied.
+</Note>
+
+The Ed25519 signing is configured in the `plugins.updater` section of `tauri.conf.json` and is enforced by the Tauri updater plugin — the installation step will fail if signature verification does not pass.
+
+<Tip>
+  If the update banner doesn't appear and you want to check whether a new version is available, visit the [GitHub Releases page](https://github.com/caamer20/Telegram-Drive/releases) directly. The latest version is always listed there with release notes.
+</Tip>
+
+<CardGroup cols={2}>
+  <Card title="App settings" icon="sliders" href="/configuration/app-settings">
+    Configure appearance and behavior
+  </Card>
+  <Card title="Keyboard shortcuts" icon="keyboard" href="/configuration/keyboard-shortcuts">
+    Speed up your workflow with keyboard shortcuts
+  </Card>
+</CardGroup>

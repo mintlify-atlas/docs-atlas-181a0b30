@@ -1,0 +1,61 @@
+---
+title: "App Settings"
+description: "Configure Telegram Drive's appearance and behavior"
+---
+
+Telegram Drive stores all settings locally — there are no remote accounts or cloud configuration. Everything described on this page takes effect immediately without a restart.
+
+## Theme
+
+Click the **sun** or **moon** icon in the top-right corner of the toolbar to toggle between dark and light mode. The icon reflects the current theme: a sun appears in dark mode (click to switch to light), and a moon appears in light mode (click to switch to dark).
+
+The theme preference is applied immediately to all UI surfaces.
+
+## Grid and list view
+
+Click the **grid icon** in the top-right toolbar to toggle between grid and list view.
+
+- **Grid view** — displays files as cards in a responsive multi-column layout. The number of columns scales with your window width.
+- **List view** — displays files in a compact table showing name, size, and date. Useful when you have many files and want to scan details quickly.
+
+The active view mode persists between sessions.
+
+## Bandwidth widget
+
+The sidebar displays a **bandwidth widget** that shows how much data you have transferred today. It includes:
+
+- A progress bar showing total bytes used relative to the 250 GB daily reference limit
+- The total bytes transferred (uploads + downloads combined) displayed below the bar
+
+The widget is populated by the `BandwidthStats` data returned from the Rust backend and formatted using the app's `formatBytes` utility. If no bandwidth data is available yet, the widget is hidden.
+
+## Network status
+
+Telegram Drive continuously monitors your connection to Telegram servers. Every **10 seconds**, the app performs a lightweight TCP check against Telegram's servers (approximately 2 ms per check) using the `cmd_is_network_available` backend command.
+
+When the check fails, the app marks itself as offline. When connectivity is restored, it returns to online status automatically — no manual reconnection is required.
+
+## Logging out
+
+To clear your session and credentials, use the **logout** option in the app. Logging out removes your saved API credentials and Telegram session from local storage, returning you to the authentication screen.
+
+<Note>
+  Your API ID, API Hash, and Telegram session are stored locally using Tauri's store plugin. They are never sent to any server other than Telegram's own API endpoints.
+</Note>
+
+## Cache management
+
+Telegram Drive caches image thumbnails locally in a `thumbnails/` directory inside your app data folder. If thumbnails appear stale or you want to free up disk space, you can clear the cache from the app. Clearing the cache does not affect your files — thumbnails are re-fetched on demand the next time you open a folder.
+
+## Window state persistence
+
+Telegram Drive remembers its window size and position between sessions. The app's default window opens at **1200 × 800 pixels** with a minimum size of **1000 × 700 pixels**, but any resizing or repositioning you do is saved and restored when you reopen the app.
+
+<CardGroup cols={2}>
+  <Card title="Auto-updates" icon="arrow-up-circle" href="/configuration/auto-updates">
+    How Telegram Drive checks for and installs updates automatically
+  </Card>
+  <Card title="Keyboard shortcuts" icon="keyboard" href="/configuration/keyboard-shortcuts">
+    Speed up your workflow with keyboard shortcuts
+  </Card>
+</CardGroup>
